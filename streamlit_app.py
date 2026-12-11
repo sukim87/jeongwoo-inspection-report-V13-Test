@@ -12,6 +12,7 @@ from modules.application_reader import read_application
 from modules.report_text import make_draft
 from modules.excel_writer import build_report
 from modules.email_helper import build_eml, make_html_body, make_subject
+from modules.report_image import excel_to_mail_images
 
 VERSION = "V13"
 BASE = Path(__file__).resolve().parent
@@ -34,7 +35,7 @@ INSPECTION_CODES = [
 
 INSPECTOR_NAMES = [
     "김상민", "김선웅", "김희성", "박재암", "송민준", "안병영",
-    "안예지", "유병조", "이승현", "이진원", "이진표", "김승환", "황순호",
+    "안예지", "유병조", "이승현", "이진원", "이진표",
 ]
 
 
@@ -385,6 +386,9 @@ if st.session_state.get("draft_ready"):
                 )
                 st.session_state.out = generated_excel
                 st.session_state.name = generated_filename
+                st.session_state.has_second_page_photos = any(photo is not None for photo in photos[2:8])
+                st.session_state.pop("mail_page_images", None)
+                st.session_state.pop("mail_image_error", None)
                 st.success("검사결과서가 완성되었습니다.")
             except Exception as error:
                 st.error(f"검사결과서 생성 중 오류: {error}")
@@ -428,12 +432,32 @@ if st.session_state.get("out"):
         mail_preview_html = textwrap.dedent(make_html_body(mail_data)).strip()
         st.markdown(mail_preview_html, unsafe_allow_html=True)
 
+    if "mail_page_images" not in st.session_state:
+        try:
+            st.session_state.mail_page_images = excel_to_mail_images(
+                st.session_state.out,
+                include_second=st.session_state.get("has_second_page_photos", False),
+            )
+            st.session_state.mail_image_error = None
+        except Exception as error:
+            st.session_state.mail_page_images = []
+            st.session_state.mail_image_error = str(error)
+
+    if st.session_state.get("mail_image_error"):
+        st.warning("이미지 변환 실패: 기존 텍스트 메일과 Excel 첨부로 생성됩니다. "
+                   + st.session_state.mail_image_error)
+    else:
+        st.caption("메일 본문에 갑지" +
+                   ("와 을지" if st.session_state.get("has_second_page_photos") else "") +
+                   " 이미지가 포함됩니다.")
+
     eml_bytes = build_eml(
         mail_data,
         st.session_state.out,
         st.session_state.name,
         to_value,
         cc_value,
+        page_images=st.session_state.mail_page_images,
     )
     st.download_button(
         "✉️ 첨부 포함 Outlook 메일 열기 (.eml)",
