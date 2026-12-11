@@ -14,7 +14,7 @@ from modules.excel_writer import build_report
 from modules.email_helper import build_eml, make_html_body, make_subject
 from modules.report_image import excel_to_mail_images
 
-VERSION = "V13"
+VERSION = "V14"
 BASE = Path(__file__).resolve().parent
 
 st.set_page_config(
@@ -35,7 +35,7 @@ INSPECTION_CODES = [
 
 INSPECTOR_NAMES = [
     "김상민", "김선웅", "김희성", "박재암", "송민준", "안병영",
-    "안예지", "유병조", "이승현", "이진원", "이진표",
+    "안예지", "유병조", "이승현", "이진원", "이진표", "황순호", "김승환",
 ]
 
 
